@@ -3,7 +3,7 @@
 import * as SQL from "@uwdata/mosaic-sql";
 import * as d3 from "d3";
 
-import type { FieldStats } from "../common/aggregate.js";
+import { epochMs, type FieldStats } from "../common/aggregate.js";
 import { inferBinning } from "../common/binning.js";
 import { inferColorScale } from "../common/infer.js";
 import { resolveInterpolate, type ChartTheme } from "../common/theme.js";
@@ -134,7 +134,7 @@ export function resolveColorData(
 
   // Continuous: quantitative or temporal.
   let isTemporal = stats.kind == "temporal";
-  let raw = isTemporal ? SQL.epoch_ms(expr) : SQL.cast(expr, "DOUBLE");
+  let raw = isTemporal ? epochMs(expr) : SQL.cast(expr, "DOUBLE");
   let dataMin = isTemporal ? stats.temporal!.min : stats.quantitative!.min;
   let dataMax = isTemporal ? stats.temporal!.max : stats.quantitative!.max;
   let domain = (scaleSpec?.domain as number[] | undefined) ?? undefined;

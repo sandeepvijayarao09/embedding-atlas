@@ -102,6 +102,14 @@ const temporalTypes = new Set([
 
 const temporalTypesWithTimezone = new Set(["TIMESTAMPTZ", "TIMESTAMP WITH TIME ZONE"]);
 
+/** Milliseconds since the epoch for a temporal (DATE, TIMESTAMP, TIMESTAMPTZ, ...) expression.
+ * `epoch_ms()` fails on TIMESTAMP_S, TIMESTAMP_MS and TIMESTAMP_NS in DuckDB 2.0 ("Unimplemented type for
+ * cast"), which `--duckdb server` uses; `epoch_us()` takes every temporal type, and integer division
+ * truncates as `epoch_ms()` does in DuckDB 1.x, so server and wasm modes agree. */
+export function epochMs(expr: SQL.ExprNode): SQL.ExprNode {
+  return SQL.sql`(epoch_us(${expr}) // 1000)`;
+}
+
 const nominalTypes = new Set(["BOOLEAN", "DATE", "VARCHAR", "CHAR", "BPCHAR", "TEXT", "STRING"]);
 
 /** Collect stats for distribution visualization.
@@ -153,7 +161,7 @@ export async function computeFieldStats(
   // Temporal types
   if (temporalTypes.has(columnType)) {
     let hasTimezone = temporalTypesWithTimezone.has(columnType);
-    let fieldExpr = SQL.epoch_ms(field);
+    let fieldExpr = epochMs(field);
     let r1 = await query(
       SQL.Query.from(table)
         .select({
@@ -267,7 +275,7 @@ export function inferAggregate({
         hasTimezone: stats.temporal.hasTimezone,
       });
       hasNA = stats.temporal.countNonFinite > 0;
-      inputExpr = SQL.epoch_ms(stats.field);
+      inputExpr = epochMs(stats.field);
     } else {
       throw new Error("invalid stats");
     }

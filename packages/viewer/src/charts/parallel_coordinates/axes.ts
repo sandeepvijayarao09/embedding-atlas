@@ -2,7 +2,7 @@
 
 import * as SQL from "@uwdata/mosaic-sql";
 
-import type { FieldStats } from "../common/aggregate.js";
+import { epochMs, type FieldStats } from "../common/aggregate.js";
 import { inferBinning } from "../common/binning.js";
 import { inferNumberFormatter, inferTimeFormatter } from "../common/formatter.js";
 import { continuousTicks } from "../common/ticks.js";
@@ -96,7 +96,7 @@ export function resolveAxis(stats: FieldStats | undefined, expr: SQL.ExprNode, t
 
   if (stats.kind == "quantitative" || stats.kind == "temporal") {
     let isTemporal = stats.kind == "temporal";
-    let raw = isTemporal ? SQL.epoch_ms(expr) : SQL.cast(expr, "DOUBLE");
+    let raw = isTemporal ? epochMs(expr) : SQL.cast(expr, "DOUBLE");
     let s = isTemporal ? stats.temporal! : stats.quantitative!;
     let { min, max } = s;
 

@@ -43,7 +43,8 @@ describe("categoryIndexExpr", () => {
 
   test("time thresholds compare epoch milliseconds", () => {
     let e = String(categoryIndexExpr(SQL.column("t"), { thresholds: [0, 1000], type: "time" }));
-    expect(e).toContain("epoch_ms");
+    // epoch_us // 1000: DuckDB 2.0's epoch_ms() fails on TIMESTAMP_S, TIMESTAMP_MS and TIMESTAMP_NS.
+    expect(e).toContain('(epoch_us("t") // 1000)');
   });
 });
 

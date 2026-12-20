@@ -80,7 +80,8 @@ export function categoryIndexExpr(value: SQL.ExprNode, scale: ColorScale | null 
     return SQL.sql`(CASE WHEN ${value} IS NULL OR ${isNaNValue} THEN ${nullIndex} ${joinSQL(cases)} ELSE ${other} END)`;
   }
   let t = scale!.thresholds!.slice(0, k + 1);
-  let x = scale!.type == "time" ? SQL.cast(SQL.epoch_ms(value), "DOUBLE") : SQL.cast(value, "DOUBLE");
+  // epoch_us, not epoch_ms: DuckDB 2.0's epoch_ms() fails on TIMESTAMP_S, TIMESTAMP_MS and TIMESTAMP_NS.
+  let x = scale!.type == "time" ? SQL.cast(SQL.sql`(epoch_us(${value}) // 1000)`, "DOUBLE") : SQL.cast(value, "DOUBLE");
   if (t.length < 2) {
     return SQL.sql`(CASE WHEN ${x} IS NULL OR isnan(${x}) THEN ${nullIndex} ELSE ${other} END)`;
   }

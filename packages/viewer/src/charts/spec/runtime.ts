@@ -8,7 +8,13 @@ import { derived, writable, type Writable } from "svelte/store";
 
 import { predicateToString, resolveSQLTemplate } from "../../utils/database.js";
 import type { ChartContext } from "../chart.js";
-import { computeFieldStats, inferAggregate, type AggregateValue, type FieldStats } from "../common/aggregate.js";
+import {
+  computeFieldStats,
+  epochMs,
+  inferAggregate,
+  type AggregateValue,
+  type FieldStats,
+} from "../common/aggregate.js";
 import type { AxisConfig, ScaleConfig, XYSelectionValue } from "../common/types.js";
 import type {
   AggregateFn,
@@ -547,7 +553,7 @@ function buildEncoding(
       let select = ctx.fieldExpr(encoding.field);
       if (stats.kind == "temporal") {
         // Convert to milliseconds since epoch for temporal data
-        select = SQL.epoch_ms(select);
+        select = epochMs(select);
       }
       return {
         select: select,

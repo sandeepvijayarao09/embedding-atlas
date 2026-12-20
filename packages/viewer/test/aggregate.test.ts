@@ -3,7 +3,7 @@
 import * as SQL from "@uwdata/mosaic-sql";
 import { describe, expect, test } from "vitest";
 
-import { computeFieldStats } from "../src/charts/common/aggregate.js";
+import { computeFieldStats, inferAggregate } from "../src/charts/common/aggregate.js";
 
 describe("computeFieldStats", () => {
   test("treats DECIMAL columns as quantitative", async () => {
@@ -47,5 +47,23 @@ describe("computeFieldStats", () => {
       expect(stats?.kind, type).toBe("temporal");
       expect(stats?.temporal?.hasTimezone, type).toBe(false);
     }
+  });
+  test("converts timestamp precision columns without epoch_ms", async () => {
+    // DuckDB 2.0 (used by `--duckdb server`) fails on epoch_ms() for TIMESTAMP_S/MS/NS columns.
+    let queries: string[] = [];
+    let coordinator: any = {
+      query: async (query: any) => {
+        queries.push(String(query));
+        let row = query.type == "DESCRIBE_QUERY" ? { column_type: "TIMESTAMP_NS" } : { count: 2, min: 0, max: 1000 };
+        return { get: () => row };
+      },
+    };
+    let stats = await computeFieldStats(coordinator, "data", SQL.column("ts"));
+    expect(stats?.kind).toBe("temporal");
+    expect(queries.some((q) => q.includes("epoch_us("))).toBe(true);
+    expect(queries.filter((q) => q.includes("epoch_ms("))).toEqual([]);
+
+    let aggregate = inferAggregate({ stats: stats! });
+    expect(String(aggregate?.select)).not.toContain("epoch_ms(");
   });
 });
